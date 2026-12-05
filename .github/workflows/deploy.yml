@@ -61,11 +61,14 @@ jobs:
       - name: '📦️ Build with Astro'
         run: bun run build
 
-      # Must run before deploy: it diffs this build's sitemap against the live one.
+      # URLs whose <lastmod> is newer than the previous head of master, i.e. what this
+      # push changed. Empty on manual runs, which then submit nothing.
       - name: '🔎 Collect changed URLs for IndexNow'
         id: indexnow
         continue-on-error: true
-        run: node scripts/indexnow.mjs
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: node scripts/indexnow.mjs --since "$BEFORE_SHA"
 
       - name: '🚀 Upload artifact'
         uses: actions/upload-pages-artifact@v5

@@ -3,17 +3,22 @@
 // index also feeds ChatGPT search, Copilot and DuckDuckGo. Google does not take IndexNow;
 // it reads the sitemap.
 //
-// Diffs the freshly built dist/sitemap-0.xml against the live one (the pre-deploy state):
-// a URL is submitted when it is new or its <lastmod> moved. Run it after `bun run build`
-// and before the deploy replaces the live sitemap.
+// A URL is submitted when its <lastmod> in the freshly built dist/sitemap-0.xml is newer
+// than the commit given to --since. Every <lastmod> is a git commit date
+// (scripts/add-sitemap-lastmod.mjs), so in CI, with --since set to the previous head of
+// master, that is exactly the set of pages this push changed.
 //
-//   node scripts/indexnow.mjs            print the changed URLs
-//   node scripts/indexnow.mjs --all      every URL in the sitemap (one-off full reindex)
-//   node scripts/indexnow.mjs --submit   also POST them (key file must already be live)
+// This used to diff against the live sitemap instead, but Cloudflare answers 403 to
+// GitHub's runners, so the CI step silently submitted nothing.
+//
+//   node scripts/indexnow.mjs --since <ref>    URLs changed after <ref> (e.g. HEAD~1)
+//   node scripts/indexnow.mjs --all            every URL in the sitemap (full reindex)
+//   add --submit to also POST them (the key file must already be live)
 //
 // In CI the payload goes to $GITHUB_OUTPUT as `payload`, and the deploy job POSTs it once
 // the new pages are live, since the engines fetch the URLs right away.
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,7 +29,12 @@ const KEY = '98fe88fd2d7ca34eff7075ad7046d2f0';
 const ENDPOINT = 'https://api.indexnow.org/indexnow';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const args = new Set(process.argv.slice(2));
+const argv = process.argv.slice(2);
+const flag = (name) => argv.includes(name);
+const option = (name) => {
+	const i = argv.indexOf(name);
+	return i >= 0 ? argv[i + 1] : undefined;
+};
 
 if (!existsSync(path.join(root, 'public', `${KEY}.txt`))) {
 	console.error(`indexnow: public/${KEY}.txt is missing, engines would reject every submission`);
@@ -41,24 +51,34 @@ function parseSitemap(xml) {
 	return entries;
 }
 
+/** Committer date of a ref, or undefined for an empty, all-zero or unknown ref. */
+function commitDate(ref) {
+	if (!ref || /^0+$/.test(ref)) return undefined;
+	try {
+		return execFileSync('git', ['log', '-1', '--format=%cI', ref], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 const built = parseSitemap(readFileSync(path.join(root, 'dist', 'sitemap-0.xml'), 'utf8'));
 
-let urls;
-if (args.has('--all')) {
+let urls = [];
+if (flag('--all')) {
 	urls = [...built.keys()];
 } else {
-	let live;
-	try {
-		// Query string sidesteps the 10-minute edge cache on GitHub Pages.
-		const res = await fetch(`${SITE}/sitemap-0.xml?indexnow=${Date.now()}`);
-		if (!res.ok) throw new Error(`HTTP ${res.status}`);
-		live = parseSitemap(await res.text());
-	} catch (error) {
-		// Without a baseline there is no telling what changed; skipping beats spamming.
-		console.warn(`indexnow: could not read the live sitemap (${error.message}), submitting nothing`);
-		live = undefined;
+	const since = option('--since');
+	const sinceDate = commitDate(since);
+	if (!sinceDate) {
+		// First push, force push, manual run: no baseline, and guessing beats nothing only
+		// until it spams. Run with --all by hand when a full reindex is wanted.
+		console.warn(`indexnow: no usable --since ref (${since || 'none'}), submitting nothing`);
+	} else {
+		const cutoff = Date.parse(sinceDate);
+		urls = [...built].filter(([, lastmod]) => lastmod && Date.parse(lastmod) > cutoff).map(([loc]) => loc);
+		const undated = [...built].filter(([, lastmod]) => !lastmod).length;
+		if (undated) console.warn(`indexnow: ${undated} URL(s) have no <lastmod> and were skipped`);
 	}
-	urls = live ? [...built].filter(([loc, lastmod]) => live.get(loc) !== lastmod).map(([loc]) => loc) : [];
 }
 
 const payload = { host: HOST, key: KEY, keyLocation: `${SITE}/${KEY}.txt`, urlList: urls };
@@ -68,7 +88,7 @@ if (process.env.GITHUB_OUTPUT) {
 	appendFileSync(process.env.GITHUB_OUTPUT, `count=${urls.length}\npayload=${JSON.stringify(payload)}\n`);
 }
 
-if (args.has('--submit') && urls.length > 0) {
+if (flag('--submit') && urls.length > 0) {
 	const res = await fetch(ENDPOINT, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json; charset=utf-8' },
