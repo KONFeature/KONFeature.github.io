@@ -1,5 +1,6 @@
 ---
 title: "Two Native SDKs, One Wire Contract: Golden Fixtures Instead of Kotlin Multiplatform"
+seoTitle: "Native SDKs: Golden Fixtures Instead of Kotlin Multiplatform"
 subtitle: "22,232 lines of Kotlin and 20,361 lines of Swift with nothing shared between them, pinned by committed JSON vectors"
 description: "Golden JSON fixtures as a cross-platform SDK contract: why we rejected Kotlin Multiplatform, the ICU U+202F hazard, and the drift the corpus still misses."
 date: 2026-08-25T10:00:00Z

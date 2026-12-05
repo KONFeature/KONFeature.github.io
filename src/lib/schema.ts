@@ -84,9 +84,6 @@ export const personJsonLd = {
 /** Lightweight pointer to the Person node defined elsewhere in the same document. */
 export const personRef = { '@id': PERSON_ID };
 
-/** Default social card, used when an article has no hero image. */
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-default.png`;
-
 /** Canonical URLs carry a trailing slash; JSON-LD must match them exactly. */
 export function canonical(path = ''): string {
 	if (!path) return `${SITE_URL}/`;

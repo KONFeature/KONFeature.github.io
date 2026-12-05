@@ -9,6 +9,7 @@ import tailwindcss from '@tailwindcss/vite';
 import remarkMath from 'remark-math';
 import { remarkModifiedTime } from './remark-modified-time.mjs';
 import { remarkWordCount } from './remark-word-count.mjs';
+import { remarkHasMath } from './remark-has-math.mjs';
 import rehypeKatex from 'rehype-katex';
 import rehypeMermaid from 'rehype-mermaid';
 
@@ -51,7 +52,7 @@ export default defineConfig({
   },
   markdown: {
     processor: unified({
-      remarkPlugins: [remarkMath, remarkModifiedTime, remarkWordCount],
+      remarkPlugins: [remarkMath, remarkHasMath, remarkModifiedTime, remarkWordCount],
    rehypePlugins: [
       rehypeKatex,
       [

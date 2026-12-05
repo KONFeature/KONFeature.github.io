@@ -7,6 +7,9 @@ const articles = defineCollection({
 	// Type-check frontmatter using a schema
 	schema: ({ image }) => z.object({
 		title: z.string(),
+		// Shorter <title>/og:title when `title` runs past ~60 characters and gets cut in
+		// search results. The H1 and the JSON-LD headline keep the full `title`.
+		seoTitle: z.string().max(60).optional(),
 		subtitle: z.string().optional(),
 		date: z.coerce.date(),
 		category: z.string(),

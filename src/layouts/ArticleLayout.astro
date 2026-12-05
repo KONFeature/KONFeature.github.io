@@ -5,11 +5,13 @@ import BaseHead from '../components/BaseHead.astro';
 import Icon from '../components/Icon';
 import ArticleNavigation from '../components/ArticleNavigation';
 import TableOfContents from '../components/TableOfContents';
+import { ArticleRow } from '../components/ArticleGroups';
 import { AUTHOR_NAME, JOB_TITLE, LINKEDIN_URL, GITHUB_HANDLE } from '../consts';
 import { ARTICLE_GROUPS } from '../articleGroups';
-import { personJsonLd, personRef, canonical, DEFAULT_OG_IMAGE, X_PROFILE_URL } from '../lib/schema';
+import { personJsonLd, personRef, canonical, X_PROFILE_URL } from '../lib/schema';
+import { OG_CARD_HEIGHT, OG_CARD_WIDTH, ogCardPath } from '../lib/og';
 
-const { title, subtitle, readingTime, tags, category, mediumUrl, githubUrl, prevArticle, nextArticle, groupName, groupTotal, headings = [], date, description, heroImage, group, wordCount, lastModified } = Astro.props;
+const { title, seoTitle, subtitle, readingTime, tags, category, mediumUrl, githubUrl, prevArticle, nextArticle, groupName, groupTotal, headings = [], date, description, heroImage, group, wordCount, lastModified, related = [], hasMath = false } = Astro.props;
 
 // Create article URL
 const articleUrl = new URL(Astro.url.pathname, Astro.site).toString();
@@ -51,8 +53,14 @@ const jsonLd = {
 	"keywords": tags?.join(', '),
 	"articleSection": category,
 	...(wordCount && { "wordCount": wordCount }),
-	// Every article needs an image; fall back to the same default card OG uses.
-	"image": imageUrl ?? DEFAULT_OG_IMAGE,
+	// Same image as og:image: the hero when there is one, else this article's generated card.
+	// Google wants it representative of the article, which a site-wide default is not.
+	"image": {
+		"@type": "ImageObject",
+		"url": imageUrl ?? new URL(ogCardPath(Astro.url.pathname), Astro.site).toString(),
+		"width": imageUrl ? imageWidth : OG_CARD_WIDTH,
+		"height": imageUrl ? imageHeight : OG_CARD_HEIGHT,
+	},
 	...(githubUrl && { "codeRepository": githubUrl })
 };
 
@@ -99,7 +107,7 @@ const breadcrumbJsonLd = {
 <html lang="en" class="scroll-smooth overflow-x-hidden">
 	<head>
 		<BaseHead
-			title={title}
+			title={seoTitle ?? title}
 			description={description || subtitle || title}
 			image={imageUrl}
 			imageWidth={imageWidth}
@@ -116,7 +124,10 @@ const breadcrumbJsonLd = {
 		<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 		<script type="application/ld+json" set:html={JSON.stringify(breadcrumbJsonLd)} />
 		
-		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" integrity="sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV" crossorigin="anonymous">
+		{/* Render-blocking, so only articles that contain math pay for it (remark-has-math.mjs). */}
+		{hasMath && (
+			<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" integrity="sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV" crossorigin="anonymous">
+		)}
 		<!-- Global, not scoped: these rules target MDX output and the wrapper the
 		     mermaid script injects at runtime, neither of which carries a scope id. -->
 		<style is:global>
@@ -350,19 +361,32 @@ const breadcrumbJsonLd = {
                 </div>
              </aside>
              
-             <ArticleNavigation 
-                client:load
+             {/* Plain links: server-rendered, no hydration. */}
+             <ArticleNavigation
                 prevArticle={prevArticle}
                 nextArticle={nextArticle}
                 groupName={groupName}
                 groupTotal={groupTotal}
              />
+
+             {/* Server-rendered, no hydration. Ignored by Pagefind so neighbours' titles
+                 don't count as this article's text. */}
+             {related.length > 0 && (
+                <section aria-labelledby="related-heading" class="mt-16" data-pagefind-ignore>
+                    <h2 id="related-heading" class="mb-3 text-sm text-ink-3">Related articles</h2>
+                    <ul class="border-b border-rule">
+                        {related.map((article: any) => (
+                            <ArticleRow article={article} />
+                        ))}
+                    </ul>
+                </section>
+             )}
         </main>
 
         <Footer />
 
 		<!-- Table of Contents -->
-		<TableOfContents client:load headings={headings} />
+		<TableOfContents client:idle headings={headings} />
 
 		<!-- Mermaid Dialog Modal -->
 		<dialog id="mermaid-dialog" aria-label="Diagram viewer">

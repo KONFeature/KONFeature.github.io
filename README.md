@@ -111,6 +111,8 @@ Article content here...
 - `description`: SEO description
 - `group`: Project group ID (must match key in `src/articleGroups.ts`)
 
+Optional: `seoTitle` (max 60 chars) replaces `title` in `<title>` and `og:title` when the title is too long for search results; the H1 keeps the full title.
+
 ### Adding New Article Groups
 
 Edit `src/articleGroups.ts` to add new project categories:
@@ -134,8 +136,11 @@ export const ARTICLE_GROUPS: Record<string, ArticleGroup> = {
 - **Math Rendering**: KaTeX support for mathematical notation
 - **Diagram Support**: Mermaid diagrams with custom light/dark themes
 - **Full-text Search**: Client-side search via Pagefind
-- **RSS Feed**: Automatically generated at `/rss.xml`
-- **Sitemap**: Auto-generated for SEO
+- **RSS Feed**: Automatically generated at `/rss.xml`, newest first, with categories and images
+- **Sitemap**: Auto-generated, with a git-derived `<lastmod>` on every URL (`scripts/add-sitemap-lastmod.mjs`)
+- **Social cards**: Every page without a hero image gets its own 1200x630 card at build time (`scripts/og-cards.mjs`)
+- **IndexNow**: Each deploy pings Bing/Yandex with the URLs whose sitemap entry changed (`scripts/indexnow.mjs`)
+- **Related articles**: Tag-weighted cross-series links at the end of every article (`src/lib/related.ts`)
 - **Performance Optimized**: Lighthouse 100/100 scores
 - **Responsive**: Mobile-first design
 

@@ -1,13 +1,9 @@
 # robots.txt for nivelais.com
+#
+# Everything is open, search and AI crawlers alike: being read and cited is the point.
+# A bot with its own User-agent group stops reading the * group, so do not add per-bot
+# groups unless they repeat every rule below.
 User-agent: *
 Allow: /
 
-# Sitemaps
 Sitemap: https://nivelais.com/sitemap-index.xml
-
-# Crawl-delay for specific bots (optional)
-User-agent: GPTBot
-Crawl-delay: 2
-
-User-agent: ChatGPT-User
-Crawl-delay: 2

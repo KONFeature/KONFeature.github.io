@@ -3,6 +3,8 @@ import { getCollection, render } from 'astro:content';
 import ArticleLayout from '../../layouts/ArticleLayout.astro';
 import { ARTICLE_GROUPS } from '../../articleGroups';
 import { getReadingTime } from '../../lib/readingTime';
+import { getRelatedArticles } from '../../lib/related';
+import type { ArticleData } from '../../components/ArticleGroups';
 
 export async function getStaticPaths() {
 	const posts = (await getCollection('articles')).filter(post => !post.data.draft);
@@ -18,6 +20,7 @@ const { Content, headings, remarkPluginFrontmatter } = await render(post);
 // Extract remark plugin data
 const wordCount = remarkPluginFrontmatter?.wordCount ?? 0;
 const lastModified = remarkPluginFrontmatter?.lastModified ?? undefined;
+const hasMath = remarkPluginFrontmatter?.hasMath ?? false;
 
 // Calculate prev/next articles in the same group
 let prevArticle = undefined;
@@ -25,8 +28,9 @@ let nextArticle = undefined;
 let groupName = undefined;
 let groupTotal = undefined;
 
+const allPosts = (await getCollection('articles')).filter(p => !p.data.draft);
+
 if (post.data.group) {
-	const allPosts = (await getCollection('articles')).filter(p => !p.data.draft);
 	// Filter posts in the same group
 	const groupPosts = allPosts
 		.filter(p => p.data.group === post.data.group)
@@ -53,6 +57,24 @@ if (post.data.group) {
 	
 	groupName = ARTICLE_GROUPS[post.data.group]?.name;
 }
+
+// Prev/next already link the series neighbours, so related skips them to add new paths.
+const related: ArticleData[] = getRelatedArticles(post, allPosts, {
+	exclude: [prevArticle?.slug, nextArticle?.slug].filter((id): id is string => Boolean(id)),
+}).map((article) => ({
+	id: article.id,
+	title: article.data.title,
+	subtitle: article.data.subtitle,
+	category: article.data.category,
+	tags: article.data.tags,
+	readTime: getReadingTime(article.body || ''),
+	date: article.data.date,
+	icon: article.data.icon,
+	iconColor: article.data.iconColor,
+	description: article.data.description,
+	slug: article.id,
+	group: article.data.group,
+}));
 ---
 
 <ArticleLayout 
@@ -67,6 +89,8 @@ if (post.data.group) {
 	group={post.data.group}
 	wordCount={wordCount}
 	lastModified={lastModified}
+	related={related}
+	hasMath={hasMath}
 >
 	<Content />
 </ArticleLayout>

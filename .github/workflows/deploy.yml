@@ -24,6 +24,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      indexnow_count: ${{ steps.indexnow.outputs.count }}
+      indexnow_payload: ${{ steps.indexnow.outputs.payload }}
     steps:
       - name: '🔨 Checkout'
         uses: actions/checkout@v6
@@ -58,6 +61,12 @@ jobs:
       - name: '📦️ Build with Astro'
         run: bun run build
 
+      # Must run before deploy: it diffs this build's sitemap against the live one.
+      - name: '🔎 Collect changed URLs for IndexNow'
+        id: indexnow
+        continue-on-error: true
+        run: node scripts/indexnow.mjs
+
       - name: '🚀 Upload artifact'
         uses: actions/upload-pages-artifact@v5
         with:
@@ -73,3 +82,14 @@ jobs:
       - name: '🚀 Deploy to GitHub Pages'
         id: deployment
         uses: actions/deploy-pages@v5
+
+      # After deploy so the engines find the new pages when they fetch them.
+      - name: '📣 Notify search engines (IndexNow)'
+        if: needs.build.outputs.indexnow_count != '' && needs.build.outputs.indexnow_count != '0'
+        continue-on-error: true
+        env:
+          PAYLOAD: ${{ needs.build.outputs.indexnow_payload }}
+        run: |
+          curl -sS --fail-with-body -X POST https://api.indexnow.org/indexnow \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            -d "$PAYLOAD" -w 'IndexNow: HTTP %{http_code}\n'

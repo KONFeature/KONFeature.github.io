@@ -4,6 +4,7 @@
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
 import { SITE_TITLE, AUTHOR_NAME, TWITTER_HANDLE } from '../consts';
+import { DEFAULT_OG_PATH, OG_CARD_HEIGHT, OG_CARD_WIDTH, isGeneratedCard, ogCardPath } from '../lib/og';
 
 interface Props {
 	title: string;
@@ -23,12 +24,20 @@ interface Props {
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
-const { title, description, image = '/og-default.png', imageWidth, imageHeight, noIndex = false, article } = Astro.props;
+const { title, description, imageWidth, imageHeight, noIndex = false, article } = Astro.props;
 
-// Fallback OG card is a fixed 1200x630 image; hero images carry real dimensions via props.
-const ogImageWidth = imageWidth ?? (image === '/og-default.png' ? 1200 : undefined);
-const ogImageHeight = imageHeight ?? (image === '/og-default.png' ? 630 : undefined);
+// Pages without a hero image get their own generated card (scripts/og-cards.mjs),
+// so a shared link shows the page's title instead of the same generic card everywhere.
+// Noindex pages are never shared on purpose and keep the default.
+const image = Astro.props.image ?? (noIndex ? DEFAULT_OG_PATH : ogCardPath(Astro.url.pathname));
+
+// Generated cards are a fixed 1200x630; hero images carry real dimensions via props.
+const ogImageWidth = imageWidth ?? (isGeneratedCard(image) ? OG_CARD_WIDTH : undefined);
+const ogImageHeight = imageHeight ?? (isGeneratedCard(image) ? OG_CARD_HEIGHT : undefined);
 ---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
 
 <!-- Google tag (gtag.js) -->
 <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-BEQMH82DRC"></script>
@@ -41,8 +50,6 @@ const ogImageHeight = imageHeight ?? (image === '/og-default.png' ? 630 : undefi
 </script>
 
 <!-- Global Metadata -->
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
 <meta name="robots" content={noIndex ? "noindex, nofollow" : "index, follow, max-image-preview:large, max-snippet:-1"} />
 <!-- Matches --c-paper in src/styles/global.css for both themes. -->
 <meta name="theme-color" content="#101418" media="(prefers-color-scheme: dark)" />
@@ -52,8 +59,6 @@ const ogImageHeight = imageHeight ?? (image === '/og-default.png' ? 630 : undefi
 <!-- Preconnect to external origins -->
 <link rel="preconnect" href="https://www.googletagmanager.com" />
 <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-<link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
 
 <link rel="icon" type="image/x-icon" href="/favicon.ico" />
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />

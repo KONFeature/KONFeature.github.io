@@ -1,5 +1,6 @@
 ---
 title: "Solar vs solc: A 19x Faster Solidity Dev Loop, and One Regression"
+seoTitle: "Solar vs solc: A 19x Faster Solidity Dev Loop"
 subtitle: "I benchmarked Paradigm's Rust Solidity compiler against solc on Frak's contracts. Builds drop under a second and 217 tests pass, but the P-256 signature verifier costs 22% more gas, so Solar stays in the dev loop."
 date: 2026-11-03T10:00:00Z
 draft: false
