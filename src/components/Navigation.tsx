@@ -14,23 +14,27 @@ const NAV_ITEMS = [
 const isCurrent = (pathname: string, href: string) =>
 	pathname === href || pathname.startsWith(href) || pathname === href.replace(/\/$/, '');
 
-/** The inline theme script in BaseHead applies the class before hydration, so reading
- *  it here at first render avoids a flash of the wrong icon for light-theme visitors. */
-const getInitialTheme = (): 'light' | 'dark' => {
-	if (typeof document === 'undefined') return 'dark';
-	return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-};
+interface NavigationProps {
+	/**
+	 * `Astro.url.pathname` of the page. It has to come from the server: reading
+	 * window.location during render made the static HTML mark no item current and the
+	 * client mark one, a hydration mismatch (React #418) on every page.
+	 */
+	pathname: string;
+}
 
-const getInitialPathname = () => (typeof window === 'undefined' ? '' : window.location.pathname);
-
-const Navigation = () => {
+const Navigation = ({ pathname: initialPathname }: NavigationProps) => {
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
-	const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
-	const [pathname, setPathname] = useState(getInitialPathname);
+	// The server cannot know the visitor's theme, so the first render always says 'dark',
+	// the same as the static HTML, and the mount effect reads the real class. Only the
+	// button's label depends on this: the icon is switched by CSS, so light-theme
+	// visitors see the right one from first paint.
+	const [theme, setTheme] = useState<'light' | 'dark'>('dark');
+	const [pathname, setPathname] = useState(initialPathname);
 	const menuButtonRef = useRef<HTMLButtonElement>(null);
 
-	// Theme and current section are both read from the document, and re-read after a
-	// view transition so the active nav item survives ClientRouter navigation.
+	// Theme and current section are read from the document after mount, and again after
+	// every view transition so the active nav item survives ClientRouter navigation.
 	useEffect(() => {
 		const sync = () => {
 			setTheme(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
@@ -38,6 +42,7 @@ const Navigation = () => {
 			setIsMenuOpen(false);
 		};
 
+		sync();
 		document.addEventListener('astro:page-load', sync);
 		return () => document.removeEventListener('astro:page-load', sync);
 	}, []);
@@ -101,7 +106,8 @@ const Navigation = () => {
 	}, [isMenuOpen]);
 
 	const toggleTheme = () => {
-		const newTheme = theme === 'dark' ? 'light' : 'dark';
+		// The class is the source of truth; state only mirrors it for the label.
+		const newTheme = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
 		setTheme(newTheme);
 
 		if (newTheme === 'dark') {
@@ -169,11 +175,9 @@ const Navigation = () => {
 							aria-label={themeLabel}
 							title={themeLabel}
 						>
-							{theme === 'dark' ? (
-								<Sun size={18} strokeWidth={1.5} />
-							) : (
-								<Moon size={18} strokeWidth={1.5} />
-							)}
+							{/* Both rendered, CSS picks one: identical markup on server and client. */}
+							<Sun size={18} strokeWidth={1.5} className="hidden dark:block" aria-hidden="true" />
+							<Moon size={18} strokeWidth={1.5} className="block dark:hidden" aria-hidden="true" />
 						</button>
 
 						<a

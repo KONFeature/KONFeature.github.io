@@ -63,7 +63,7 @@ const articlesJsonLd = {
 	</head>
 	<body class="bg-paper" data-pagefind-ignore>
 		<div class="min-h-screen bg-paper font-sans">
-			<Navigation client:load />
+			<Navigation client:load pathname={Astro.url.pathname} />
 
 			<main id="main" class="max-w-page mx-auto px-6 pt-28 pb-20">
 				<ArticlesPage client:load articles={processedArticles} />

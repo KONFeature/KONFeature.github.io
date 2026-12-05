@@ -119,7 +119,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ articles, projects }) => {
 
   return (
     <div className="min-h-screen bg-paper font-sans text-ink-2">
-      <Navigation />
+      <Navigation pathname="/" />
 
       <main id="main" className="max-w-page mx-auto px-6 pt-28 pb-20">
         {/* Hero: asymmetric 7/5 split at md, stacked single column below. */}

@@ -282,7 +282,7 @@ const breadcrumbJsonLd = {
 		</style>
 	</head>
 	<body class="bg-paper text-ink-2 font-sans overflow-x-hidden">
-		<Navigation client:load />
+		<Navigation client:load pathname={Astro.url.pathname} />
 
         <main id="main" class="max-w-measure mx-auto px-6 pt-28 pb-24" data-pagefind-body>
              <article id="article-content" class="prose max-w-none">

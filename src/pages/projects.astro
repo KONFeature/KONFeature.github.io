@@ -60,7 +60,7 @@ const isMeasured = (value: string) => /\d/.test(value);
 	</head>
 	<body class="bg-paper" data-pagefind-ignore>
 		<div class="min-h-screen bg-paper font-sans text-ink-2">
-			<Navigation client:load />
+			<Navigation client:load pathname={Astro.url.pathname} />
 
 			<main id="main" class="mx-auto max-w-page px-6 pt-28 pb-24">
 				<header class="mb-16">

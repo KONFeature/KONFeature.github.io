@@ -81,7 +81,7 @@ const breadcrumbJsonLd = {
 	</head>
 	<body class="bg-paper">
 		<div class="min-h-screen bg-paper font-sans text-ink-2">
-			<Navigation client:load />
+			<Navigation client:load pathname={Astro.url.pathname} />
 
 			<main id="main" class="mx-auto max-w-page px-6 pt-28 pb-24">
 				<a href="/projects/" class="link-quiet text-sm">All projects</a>
