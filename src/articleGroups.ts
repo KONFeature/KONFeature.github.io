@@ -56,6 +56,14 @@ export const ARTICLE_GROUPS: Record<string, ArticleGroup> = {
 		iconColor: 'text-red-400',
 		order: 6,
 	},
+	circles: {
+		id: 'circles',
+		name: 'Circles',
+		description: 'Kratos, the agent platform I built for Circles: agents as files on a runtime built on pi, a nightly judge, retros that open pull requests, and production access approved with passkeys.',
+		icon: 'network',
+		iconColor: 'text-ink-3',
+		order: 8,
+	},
 	'scenario-parser': {
 		id: 'scenario-parser',
 		name: 'Scenario Parser',

@@ -41,6 +41,7 @@ export interface ArticleGroupSection {
 export const ARTICLE_GROUP_ORDER = [
 	'frak',
 	'atelier',
+	'circles',
 	'kiln',
 	'cooking-bot',
 	'scenario-parser',

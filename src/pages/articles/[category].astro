@@ -13,8 +13,10 @@ import type { GetStaticPaths } from 'astro';
 export const getStaticPaths = (async () => {
 	const articles = (await getCollection('articles')).filter((article) => !article.data.draft);
 	
-	// Get all unique categories from article groups
-	const categories = Object.keys(ARTICLE_GROUPS);
+	// Groups with at least one published article: a group whose articles are all drafts gets no hub page yet
+	const categories = Object.keys(ARTICLE_GROUPS).filter((category) =>
+		articles.some((article) => article.data.group === category),
+	);
 	
 	return categories.map((category) => ({
 		params: { category },
