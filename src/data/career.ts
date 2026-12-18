@@ -12,6 +12,14 @@ export interface CareerEntry {
 /** Single definition of the work history. Imported by the about page. */
 export const CAREER: CareerEntry[] = [
 	{
+		period: '2026 - present',
+		role: 'Head of Engineering',
+		org: 'Circles',
+		url: links.circles,
+		detail:
+			"Leading the tech team that took over the Gnosis App wallet and Circles' backends: 3+ years of inherited code moved into one Bun monorepo on our own GKE cluster, secrets, auth and access locked down across the stack, and Kratos, the team's agent platform. 1,742 commits in 12 weeks. The backends moved over on 1 December with their 25 GB score history, and production served 885,000 API requests over 14 days in December, with 99.94% of wallet API calls answered without a server error.",
+	},
+	{
 		period: '2022 - present',
 		role: 'Co-Founder and CTO',
 		org: 'Frak Labs',

@@ -75,4 +75,5 @@ export const links = {
     // Company
     frak: 'https://frak.id',
     frakWallet: 'https://wallet.frak.id',
+    circles: 'https://getcircles.one',
 }
